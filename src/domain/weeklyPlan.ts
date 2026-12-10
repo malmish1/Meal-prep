@@ -20,7 +20,7 @@ export type ScalingMode="proportional"|"macro";
 export interface WeeklySelection{id:string;recipe:WeeklyRecommendation;desiredServings:number;portionScale:number;scalingMode:ScalingMode;label:string}
 export type WeeklySelections=Record<MealCategory,WeeklySelection[]>;
 export const emptyWeeklySelections=():WeeklySelections=>({breakfast:[],lunch:[],dinner:[],snack:[]});
-export interface ShoppingItem{displayName:string;normalizedName:string;quantity:number|null;buyQuantity:number|null;requiredQuantity:number|null;unit:string|null;homeQuantity:number|null;unscaledText?:string;warning?:string;promotion?:{displayName:string;price:number|null;priceType:string;storeName?:string}}
+export interface ShoppingItem{displayName:string;normalizedName:string;quantity:number|null;buyQuantity:number|null;requiredQuantity:number|null;unit:string|null;homeQuantity:number|null;unscaledText?:string;warning?:string;promotion?:{displayName:string;price:number|null;priceType:string;storeName?:string;conditions?:string}}
 export interface WeeklyPlan{id:string;createdAt:string;updatedAt:string;dietPhaseSnapshot:DietPhase;calorieTargetSnapshot:number|null;nutritionTargetsSnapshot?:NutritionTargets;plannedMealsPerDaySnapshot?:number;macroFiltersSnapshot:MacroFilters;activeFlyerId?:string;plannedDays:number;recommendations:Record<MealCategory,WeeklyRecommendation[]>;selections:WeeklySelections;shoppingList:ShoppingItem[];status:"draft"|"finalized"|"completed"}
 
 export const SCORE_WEIGHTS={favorite:18,rating:2.2,proteinHigh:.35,proteinVeryHigh:.5,mealPrep:8,campaignRelevance:12,inventory:10,useFirst:18,recentPenalty:18,calorieDistance:12}as const;

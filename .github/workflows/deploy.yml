@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '17 4 * * *'
 permissions:
   contents: read
   pages: write
@@ -26,7 +28,11 @@ jobs:
           cache-dependency-path: pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
+      - run: node --test scripts/sync-willys.check.mjs
       - run: pnpm build
+      - name: Hämta aktuella butikserbjudanden
+        run: node scripts/sync-willys.mjs
+        continue-on-error: ${{ github.event_name == 'push' }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

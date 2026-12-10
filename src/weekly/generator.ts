@@ -38,7 +38,7 @@ export function buildShoppingList(input:WeeklySelections|Partial<Record<MealCate
  }
  return[...needs.values()].map(need=>{
   const home=inventory.find(item=>matchIngredientConcept(need.displayName,item.displayName)),homeInfo=unitInfo(home?.unit??""),compatible=!!home&&home.quantity!=null&&(need.unit==null||homeInfo.unit===need.unit),homeQuantity=!home?0:compatible?culinaryRound(home.quantity!*homeInfo.factor,need.unit??""):home.quantity??null,promotion=promotions.find(item=>!item.ignored&&ingredientCampaignMatch(need.displayName,item.displayName)),buy=need.required==null?null:compatible?culinaryRound(Math.max(0,need.required-homeQuantity!),need.unit??""):need.required,warning=home&&home.quantity==null?"Finns hemma – kontrollera mängd.":home&&home.quantity!=null&&!compatible?"Hemma-varans enhet skiljer sig – inget automatiskt avdrag.":need.warning;
-  return{displayName:need.displayName,normalizedName:need.normalizedName,quantity:buy,buyQuantity:buy,requiredQuantity:need.required,unit:need.unit,homeQuantity,unscaledText:need.unscaled.filter(Boolean).join(" + ")||undefined,warning,promotion:promotion?{displayName:promotion.displayName,price:promotion.price,priceType:promotion.priceType,storeName:promotion.storeName}:undefined}
+  return{displayName:need.displayName,normalizedName:need.normalizedName,quantity:buy,buyQuantity:buy,requiredQuantity:need.required,unit:need.unit,homeQuantity,unscaledText:need.unscaled.filter(Boolean).join(" + ")||undefined,warning,promotion:promotion?{displayName:promotion.displayName,price:promotion.price,priceType:promotion.priceType,storeName:promotion.storeName,conditions:promotion.conditions}:undefined}
  }).sort((a,b)=>a.displayName.localeCompare(b.displayName,"sv"))
 }
 
