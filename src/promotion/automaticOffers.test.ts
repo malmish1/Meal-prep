@@ -23,8 +23,12 @@ it("loads automatic offers only for selected Willys and matches the actual cut i
   vi.stubGlobal("fetch", fetchFeed);
   expect((await getPlanningOffers([])).automaticCount).toBe(0);
   expect(fetchFeed).not.toHaveBeenCalled();
+  expect((await getPlanningOffers(["willys-framnas"], { cachedOnly: true })).automaticCount).toBe(0);
+  expect(fetchFeed).not.toHaveBeenCalled();
   const result = await getPlanningOffers(["willys-framnas"]);
   expect(result.automaticCount).toBe(1);
+  expect((await getPlanningOffers(["willys-framnas"], { cachedOnly: true })).automaticCount).toBe(1);
+  expect(fetchFeed).toHaveBeenCalledTimes(1);
   const recipe = { ingredients: [{ id: "a", name: "Kycklinglårfilé", quantity: "700", unit: "g" },
     { id: "b", name: "Kycklingbröstfilé", quantity: "400", unit: "g" }] };
   expect(campaignMatches(recipe, result.items)).toEqual([expect.objectContaining({

@@ -42,13 +42,17 @@ async function loadWillysOffers() {
       }
     }
   } catch { /* Offline or unpublished feed: check the latest saved data. */ }
+  return readCachedWillysOffers();
+}
+
+async function readCachedWillysOffers() {
   return readWillysOffers(await getSetting<unknown>(cacheKey).catch(() => undefined));
 }
 
-export async function getPlanningOffers(stores: readonly StoreId[]) {
+export async function getPlanningOffers(stores: readonly StoreId[], options: { cachedOnly?: boolean } = {}) {
   const [manual, automatic] = await Promise.all([
     getSelectedPromotionWeeks(stores),
-    stores.includes(storeId) ? loadWillysOffers() : Promise.resolve([]),
+    stores.includes(storeId) ? (options.cachedOnly ? readCachedWillysOffers() : loadWillysOffers()) : Promise.resolve([]),
   ]);
   if (!automatic.length) return { ...manual, automaticCount: 0 };
   return { ...manual, automaticCount: automatic.length,

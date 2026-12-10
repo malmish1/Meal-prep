@@ -24,6 +24,15 @@ beforeEach(async()=>{
 afterEach(()=>vi.useRealTimers());
 
 describe("reklambladshantering",()=>{
+ it("återanvänder ett identiskt sparat blad för samma butik utan att anropa analysen",async()=>{
+  await savePromotionWeek({flyer:{...flyer("cached","sparat.pdf","2026-08-26T10:00:00.000Z"),fingerprint:"new-fingerprint"},items:[{...emptyPromotion(),displayName:"Ris",normalizedName:"ris"}]});
+  const user=userEvent.setup(),view=render(<WeekPromotions/>);
+  const input=view.container.querySelector('input[type="file"]') as HTMLInputElement;
+  await user.upload(input,new File(["pdf"],"kopia.pdf",{type:"application/pdf"}));
+  expect(await screen.findByText(/redan analyserat/)).toBeInTheDocument();
+  expect(flyerMocks.analyze).not.toHaveBeenCalled();
+  expect((await getActivePromotionWeek())?.flyer.fileName).toBe("sparat.pdf");
+ });
  it("visar ett nysparat reklamblad och kan radera det gamla",async()=>{
   await savePromotionWeek({flyer:flyer("old","gammalt.pdf","2026-08-01T10:00:00.000Z"),items:[{...emptyPromotion(),displayName:"Ris",normalizedName:"ris"}]});
   const onChanged=vi.fn(),user=userEvent.setup(),view=render(<WeekPromotions onChanged={onChanged}/>);expect(await screen.findByText("gammalt.pdf")).toBeInTheDocument();

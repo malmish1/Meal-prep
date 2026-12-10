@@ -66,7 +66,7 @@ export function ShoppingChecklist({ planId, items, onCopy }: {
       const missing = more ? missingAmount(item) : null;
       const invalid = home.trim() !== "" && parseAmount(home) == null;
       return <li key={key}>
-        <div><strong>{item.displayName}</strong><span>{item.requiredQuantity == null
+        <div className="shopping-item-summary"><strong>{item.displayName}</strong><span>{item.requiredQuantity == null
           ? item.unscaledText || "Kontrollera mängd" : practicalAmount(item.requiredQuantity, item.unit)}</span></div>
         <div className="shopping-checks" role="group" aria-label={item.displayName}>
           <label><input type="checkbox" checked={checks[key] === "home"} onChange={() => toggle(key, "home")}/> Hemma</label>
