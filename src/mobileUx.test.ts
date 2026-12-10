@@ -3,6 +3,16 @@ import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 
 describe("mobile planner UX regression", () => {
+  it("uses a fixed zoom scale, vertically scrollable dialogs and a bounded tab bar", () => {
+    const html = fs.readFileSync("index.html", "utf8");
+    const css = fs.readFileSync("src/surfaces.css", "utf8");
+    expect(html).toContain("maximum-scale=1,user-scalable=no");
+    expect(css).toContain("touch-action: pan-y");
+    expect(css).toContain("overflow-x: clip");
+    expect(css).toContain("overflow-y: auto");
+    expect(css).toContain("grid-template-rows: minmax(0, 1fr)");
+    expect(css).toContain(".app-shell nav .add-button { top: auto; }");
+  });
   it("keeps safe areas, sticky macros and collision-safe recipe cards", () => {
     const html = fs.readFileSync("index.html", "utf8");
     const globalCss = fs.readFileSync("src/styles.css", "utf8");
