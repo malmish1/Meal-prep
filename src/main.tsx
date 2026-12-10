@@ -11,6 +11,7 @@ import './weekly.css'
 import './weekly-extra.css'
 import './macro-pills.css'
 import './recommendation-controls.css'
+import './surfaces.css'
 
 registerSW({ immediate: true })
 ReactDOM.createRoot(document.getElementById('root')!).render(<React.StrictMode><App /></React.StrictMode>)

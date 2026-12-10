@@ -115,7 +115,7 @@ export function matchIngredientConcept(recipeIngredient:string,promotionName:str
 }
 
 export function ingredientCampaignMatch(ingredient:string,promotion:string){return matchIngredientConcept(ingredient,promotion)!=null}
-export interface CampaignMatch{promotionId:string;promotionName:string;ingredientName:string;ingredientIdentity:string;promotionPrice:number|null;promotionPriceType:string;kind:MatchKind;quality:"strong";relevance:number}
+export interface CampaignMatch{promotionId:string;promotionName:string;storeName?:string;ingredientName:string;ingredientIdentity:string;promotionPrice:number|null;promotionPriceType:string;kind:MatchKind;quality:"strong";relevance:number}
 const numericQuantity=(value:string)=>{const match=value.trim().replace(",",".").match(/^\d+(?:\.\d+)?/);return match?Number(match[0]):null};
 const ingredientRelevance=(recipe:Pick<Recipe,"ingredients">,index:number)=>{const ingredient=recipe.ingredients[index],amount=numericQuantity(ingredient.quantity),position=index<3?2:index<6?1.4:1,quantity=amount==null?1:amount>=500?1.5:amount>=100?1.25:amount>=2?1.1:1;return Math.round(position*quantity*100)/100};
 const priceTypePriority:Record<string,number>={perKg:5,perUnit:4,multibuy:3,fixed:2,unknown:1};
@@ -127,7 +127,7 @@ export function campaignMatches(recipe:Pick<Recipe,"ingredients">,promotions:Pro
   const candidates=active.flatMap(p=>{const match=matchIngredientConcept(ingredient.name,p.displayName)||matchIngredientConcept(ingredient.name,p.normalizedName);return match?[{promotion:p,kind:match.kind,concept:match.concept}]:[]});
   if(!candidates.length)continue;
   const primary=[...candidates].sort(preferOffer)[0];
-  matchesByIngredient.set(identity,{promotionId:primary.promotion.id,promotionName:primary.promotion.displayName,ingredientName:ingredient.name,ingredientIdentity:identity,promotionPrice:primary.promotion.price,promotionPriceType:primary.promotion.priceType,kind:primary.kind,quality:"strong",relevance:ingredientRelevance(recipe,ingredientIndex)});
+  matchesByIngredient.set(identity,{promotionId:primary.promotion.id,promotionName:primary.promotion.displayName,storeName:primary.promotion.storeName,ingredientName:ingredient.name,ingredientIdentity:identity,promotionPrice:primary.promotion.price,promotionPriceType:primary.promotion.priceType,kind:primary.kind,quality:"strong",relevance:ingredientRelevance(recipe,ingredientIndex)});
  }
  return[...matchesByIngredient.values()];
 }

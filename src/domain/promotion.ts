@@ -3,8 +3,16 @@ export const priceTypes = ["fixed","perKg","perUnit","multibuy","unknown"] as co
 export type PromotionCategory = typeof promotionCategories[number];
 export type PriceType = typeof priceTypes[number];
 
+export const localStores = [
+  { id: "willys-framnas", name: "Willys Framnäs", source: "https://www.willys.se/erbjudanden/butik" },
+  { id: "lidl-rorstrandsgatan", name: "Lidl Rörstrandsgatan", source: "https://www.lidl.se/s/sv-SE/butiker/lidkoeping/roerstrandsgatan-4/" },
+  { id: "ica-margretelund", name: "ICA Supermarket Margretelund", source: "https://www.ica.se/butiker/supermarket/lidkoping/" },
+] as const;
+export type StoreId = typeof localStores[number]["id"];
+export const flyerStoreId = (flyer: Pick<PromotionFlyer, "storeId">): StoreId => flyer.storeId ?? "willys-framnas";
+
 export interface PromotionItem {
-  id: string; flyerId: string; displayName: string; normalizedName: string; brand?: string;
+  id: string; flyerId: string; displayName: string; normalizedName: string; brand?: string; storeName?: string;
   category: PromotionCategory; price: number | null; currency: "SEK"; priceType: PriceType;
   unitPrice?: number | null; unit?: string; packageSize?: string; weight?: string;
   quantityRequirement?: number | null; multibuy?: { quantity: number; totalPrice: number } | null;
@@ -13,7 +21,7 @@ export interface PromotionItem {
 }
 
 export interface PromotionFlyer {
-  id: string; store: "Willys"; fileName: string; fingerprint: string; importedAt: string;
+  id: string; store: "Willys" | "Lidl" | "ICA"; storeId?: StoreId; fileName: string; fingerprint: string; importedAt: string;
   validFrom?: string | null; validTo?: string | null; numberOfPages?: number | null;
   analysisVersion: string; provider: "OpenAI" | "manual"; status: "review" | "confirmed";
   promotionItemIds: string[];
