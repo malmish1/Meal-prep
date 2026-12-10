@@ -22,3 +22,7 @@
 .shopping-checklist .shopping-checks { justify-content: flex-start; }
 .shopping-checks label { display: flex; align-items: center; gap: .35rem; min-height: 44px; margin: 0; padding: 0 .45rem; }
 .shopping-checks input { inline-size: 19px; block-size: 19px; margin: 0; accent-color: #315c43; }
+.shopping-checklist .shopping-amount { justify-content: flex-start; align-items: flex-end; gap: .75rem; }
+.shopping-amount label { width: min(100%, 10rem); margin: 0; }
+.shopping-amount input { display: block; min-height: 44px; margin-top: .2rem; }
+.shopping-amount output { padding-block: .5rem; font-size: .85rem; }

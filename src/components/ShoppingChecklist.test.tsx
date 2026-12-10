@@ -28,3 +28,24 @@ it("copies unchecked and short items, skips home items, and remembers checks", a
   expect(copied).toContain("Gurka — 100 g");
   expect(copied).toContain("BEHÖVER MER\nPasta — 300 g\nLök — mängd att kontrollera");
 });
+
+it("subtracts the entered amount, persists it and never copies a zero or negative remainder", async () => {
+  const user = userEvent.setup(), onCopy = vi.fn();
+  const items = [row("Pasta", 500, 300), row("Ris", 400, 400), row("Gurka", 100, 100)];
+  const view = render(<ShoppingChecklist planId="amount-test" items={items} onCopy={onCopy}/>);
+  const choose = (name: string) => within(screen.getByRole("group", { name })).getByRole("checkbox", { name: "Behöver mer" });
+  await user.click(choose("Pasta"));
+  const pasta = screen.getByRole("textbox", { name: "Mängd hemma för Pasta (g)" });
+  await user.clear(pasta);
+  await user.type(pasta, "250,5");
+  expect(screen.getByText("Saknas: 249,5 g")).toBeInTheDocument();
+  await user.click(choose("Ris"));
+  await user.type(screen.getByRole("textbox", { name: "Mängd hemma för Ris (g)" }), "450");
+  expect(screen.getByText("Inget saknas")).toBeInTheDocument();
+  view.unmount();
+  render(<ShoppingChecklist planId="amount-test" items={items} onCopy={onCopy}/>);
+  expect(screen.getByRole("textbox", { name: "Mängd hemma för Pasta (g)" })).toHaveValue("250,5");
+  await user.click(screen.getByRole("button", { name: "KOPIERA INKÖPSLISTA" }));
+  expect(onCopy.mock.lastCall?.[0]).toContain("Pasta — 249,5 g");
+  expect(onCopy.mock.lastCall?.[0]).not.toContain("Ris");
+});
