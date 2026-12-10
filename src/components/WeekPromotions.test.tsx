@@ -43,6 +43,6 @@ describe("reklambladshantering",()=>{
   await savePromotionWeek({flyer:flyer("old","gammalt.pdf","2026-08-01T10:00:00.000Z"),items:[{...emptyPromotion(),displayName:"Ris",normalizedName:"ris"}]});
   const {FlyerAnalysisError}=await import("../promotion/flyerAnalyzer");flyerMocks.analyze.mockRejectedValueOnce(new FlyerAnalysisError("analysis_timeout"));
   const user=userEvent.setup(),view=render(<WeekPromotions/>),input=view.container.querySelector('input[type="file"]') as HTMLInputElement;await user.upload(input,new File(["pdf"],"fel.pdf",{type:"application/pdf"}));expect(await screen.findByRole("alert")).toHaveTextContent("tog för lång tid");
-  const oldRow=screen.getByText("gammalt.pdf").closest("article")!;await user.click(within(oldRow).getByRole("button",{name:"Radera"}));expect(await screen.findByText("Reklambladet är raderat.")).toBeInTheDocument();expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  const oldRow=(await screen.findByText("gammalt.pdf")).closest("article")!;await user.click(within(oldRow).getByRole("button",{name:"Radera"}));expect(await screen.findByText("Reklambladet är raderat.")).toBeInTheDocument();expect(screen.queryByRole("alert")).not.toBeInTheDocument();
  });
 });
