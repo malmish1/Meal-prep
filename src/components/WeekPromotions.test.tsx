@@ -1,6 +1,6 @@
 import { render,screen,waitFor,within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach,describe,expect,it,vi } from "vitest";
+import { afterEach,beforeEach,describe,expect,it,vi } from "vitest";
 import { WeekPromotions } from "./WeekPromotions";
 import { resetDBConnectionForTests } from "../storage/db";
 import { getActivePromotionWeek,listPromotionFlyers,savePromotionWeek } from "../storage/promotions";
@@ -17,9 +17,11 @@ const flyer=(id:string,fileName:string,importedAt:string)=>({id,store:"Willys" a
 const successfulAnalysis=()=>({validFrom:"2026-08-24",validTo:"2026-08-30",numberOfPages:8,warnings:[],promotions:[{...emptyPromotion(),displayName:"Kycklingfilé",normalizedName:"kycklingfile",price:89.9,priceType:"perKg"}]});
 
 beforeEach(async()=>{
+ vi.useFakeTimers({toFake:["Date"]});vi.setSystemTime(new Date("2026-08-26T12:00:00Z"));
  await resetDBConnectionForTests();await new Promise<void>((resolve,reject)=>{const request=indexedDB.deleteDatabase("meal-prep");request.onsuccess=()=>resolve();request.onerror=()=>reject(request.error)});
  vi.stubGlobal("confirm",vi.fn(()=>true));flyerMocks.analyze.mockReset();flyerMocks.fingerprint.mockClear();flyerMocks.analyze.mockResolvedValue(successfulAnalysis());
 });
+afterEach(()=>vi.useRealTimers());
 
 describe("reklambladshantering",()=>{
  it("visar ett nysparat reklamblad och kan radera det gamla",async()=>{
