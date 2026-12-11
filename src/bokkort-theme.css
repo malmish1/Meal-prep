@@ -24,6 +24,13 @@ body { background: #0c251f; }
 .app-shell :is(.page, .detail-page, .editor-page) > .eyebrow,
 .app-shell .sub-header .eyebrow { color: #b7ebc7; }
 .app-shell .brand > span { box-shadow: 0 0 0 1px #98d7af, 0 0 19px #abe8c24d; }
+.app-shell .personalize-page > .expandable-panel > .collapsible-toggle {
+  color: #f0fff4;
+  background: #193f34;
+  border: 1px solid #76a38b;
+  border-radius: 12px;
+  margin-bottom: .5rem;
+}
 
 .app-shell :is(.week-summary, .recommendation-card, .recipe-card, .promotion-hero, .active-week,
   .flyer-history, .promotion-list, .promotion-edit, .settings-card, .hero-card,
