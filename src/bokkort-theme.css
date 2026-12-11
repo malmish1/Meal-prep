@@ -7,6 +7,10 @@
   --meal-outline: #91b69f;
   --meal-mint: #abe8c2;
   --meal-mint-hover: #c9f5d6;
+  --meal-soft: #e2f2e7;
+  --meal-muted: #405e50;
+  --meal-border-soft: #aac9b5;
+  --meal-shadow-soft: 0 2px 6px #16392b14;
   --meal-shadow: 0 2px 6px #071d1740, 0 12px 30px #071d1736;
 }
 
@@ -37,7 +41,7 @@ body { background: #0c251f; }
   .library-empty, .detail-hero, .detail-section, .form-section, .collapsible-shell,
   .meal-options, .final-week, .plan-category, .edit-meal, .scaled-weekly-recipe, .scaled-recipe-section,
   .planned-days, .nutrition-overview, .smart-adjustment, .weekly-inventory-setup, .import-intro,
-  .preview-section, .review-notice, .sheet, .candidate-modal) {
+  .preview-section, .review-notice, .import-error, .sheet, .candidate-modal) {
   color: var(--meal-ink);
   background: var(--meal-paper);
   border: 1px solid var(--meal-outline);
@@ -64,7 +68,7 @@ body { background: #0c251f; }
   box-shadow: 0 2px 5px #16392b1a;
 }
 .app-shell ::placeholder { color: #52665e; }
-.app-shell :where(button, input, select, textarea, a):focus-visible {
+.app-shell :is(button, input, select, textarea, a):focus-visible {
   outline: 2px solid #248659;
   outline-offset: 3px;
 }
@@ -122,3 +126,100 @@ body { background: #0c251f; }
   box-shadow: 0 0 25px #a5e5bb24;
   pointer-events: none;
 }
+
+/* Raised surfaces inside light panels, with a gentler shadow than the panel itself. */
+.app-shell :is(.detail-stats > div, .repeat-card, .sheet-option, .shopping-checklist > li,
+  .promotion-list article, .flyer-row, .portion-scaling, .adjustment-proposal,
+  .plan-category .collapsible-content > article, .inventory-list article) {
+  color: var(--meal-ink);
+  background: var(--meal-field);
+  border: 1px solid var(--meal-border-soft);
+  border-radius: 14px;
+  box-shadow: var(--meal-shadow-soft);
+}
+.app-shell :is(.detail-tags span, .detail-section blockquote, .promo-icon, .small-icon, .macro-filter,
+  .active-filters, .selection-empty, .scaling-kpis span, .batch-nutrition > div,
+  .scaled-recipe-summary span, .week-macro-total, .daily-totals, .campaign-more) {
+  color: var(--meal-ink);
+  background: var(--meal-soft);
+  border-color: var(--meal-border-soft);
+}
+.app-shell :is(.card-top p, .recipe-stats span:not(.favorite), .suitability, .detail-stats span,
+  .facts dt, .library-empty p, .sheet-option small, .collapsible-toggle small, .plan-category-toggle small,
+  .hero-card p, .settings-card .section-heading p, .settings-card .help,
+  .inventory-list p, .import-intro p, .import-error p, .review-notice p,
+  .promotion-hero p:not(.form-error):not(.status), .promotion-hero small, .active-week p, .promotion-list p,
+  .flyer-history small, .shopping-item-summary > span, .no-campaign-match, .recommendation-basis) {
+  color: var(--meal-muted);
+}
+.app-shell :is(.suitability, .facts div, .ingredients li, .scaled-recipe-section ul li) {
+  border-color: var(--meal-border-soft);
+}
+.app-shell :is(.source a, .promotion-hero a, .settings-card .help a, .recipe-back) { color: #21573d; }
+.app-shell :is(.review-promotions > p:not(.form-error):not(.warning),
+  .inventory-page > p:not(.form-error):not(.warning), .library-page > .help) {
+  color: #d7eddf;
+}
+.app-shell .recipe-tabs strong {
+  color: #d7eddf;
+  border-color: var(--meal-mint);
+}
+.app-shell :is(.final-week, .active-week, .promotion-list, .settings-card, .scaled-weekly-recipe)
+  :is(.collapsible-shell, .settings-card, .scaled-recipe-section, .plan-category, .promotion-list, .nutrition-overview) {
+  box-shadow: var(--meal-shadow-soft);
+}
+
+.app-shell :is(.filter-button, .sub-header > button, .detail-actions button,
+  .promo-actions button, .flyer-row button, .small-action, .portion-control button,
+  .calorie-stepper button, .phase-buttons button, .chip, .sheet .close, .inventory-list button) {
+  color: #173c2e;
+  background: var(--meal-soft);
+  border: 1px solid #7fa891;
+  box-shadow: var(--meal-shadow-soft);
+}
+.app-shell :is(.filter-button, .sub-header > button) { background: var(--meal-mint); }
+.app-shell .sort-row select { border: 1px solid #91b69f; }
+.app-shell :is(.chip.active, .phase-buttons button.active, .inventory-list button.active) {
+  color: #f0fff4;
+  background: var(--meal-nav);
+  border-color: var(--meal-nav);
+}
+.app-shell :is(.detail-actions button.selected, .danger-button, .promo-actions .delete,
+  .flyer-row button.delete, .small-action.delete, .inventory-list button:last-child) {
+  color: #812c2b;
+  background: #fff0ed;
+  border: 1px solid #cb9390;
+}
+.app-shell :is(.primary, .sheet-option):disabled {
+  color: #415a50;
+  background: #e0eae4;
+  border: 1px solid #95afa1;
+  opacity: 1;
+}
+.app-shell .shopping-checklist { display: grid; gap: .55rem; }
+.app-shell .shopping-checklist > li { padding: .65rem .7rem; }
+.app-shell .shopping-checks label { padding-inline: .35rem; border-radius: 7px; }
+.app-shell .shopping-checks label:has(input:checked) { background: var(--meal-soft); }
+.app-shell .shopping-amount { background: var(--meal-soft); }
+.app-shell .shopping-amount output { color: #254c37; font-weight: 700; }
+.app-shell .shopping-amount input[aria-invalid="true"] { border-color: #9c3938; }
+.app-shell .shopping-amount:has(input[aria-invalid="true"]) output { color: #812c2b; }
+
+.app-shell :is(.promotion-list article.ignored, .promotion-edit.ignored) {
+  opacity: 1;
+  background: #e9f2ec;
+  border-style: dashed;
+}
+.app-shell .flyer-row { padding: .7rem; margin-block: .55rem; flex-wrap: wrap; }
+.app-shell .flyer-row > span { flex: 1 1 9rem; min-width: 0; }
+.app-shell .flyer-row > div { flex-wrap: wrap; }
+.app-shell .flyer-row button { min-height: 36px; }
+.app-shell .review-save {
+  color: var(--meal-ink);
+  background: var(--meal-paper);
+  border: 1px solid var(--meal-outline);
+  border-radius: 16px;
+  box-shadow: var(--meal-shadow);
+  padding: .6rem;
+}
+.app-shell .review-save button { height: auto; min-height: 48px; }
