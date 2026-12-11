@@ -1,0 +1,117 @@
+:root {
+  --meal-bg: #102d26;
+  --meal-nav: #193f34;
+  --meal-ink: #172f26;
+  --meal-paper: #f0faf3;
+  --meal-field: #fcfffc;
+  --meal-outline: #91b69f;
+  --meal-mint: #abe8c2;
+  --meal-mint-hover: #c9f5d6;
+  --meal-shadow: 0 2px 6px #071d1740, 0 12px 30px #071d1736;
+}
+
+body { background: #0c251f; }
+.app-shell {
+  color: #f0fff4;
+  background: radial-gradient(ellipse at 86% 0%, #2d6c53, transparent 37rem), var(--meal-bg);
+}
+.app-shell > header {
+  background: #102d26e8;
+  border-bottom-color: #547a67;
+}
+.app-shell .brand strong, .app-shell :is(.page, .detail-page, .editor-page) > h1,
+.app-shell :is(.sub-header, .title-row) h1 { color: #f0fff4; }
+.app-shell :is(.page, .detail-page, .editor-page) > .eyebrow,
+.app-shell .sub-header .eyebrow { color: #b7ebc7; }
+.app-shell .brand > span { box-shadow: 0 0 0 1px #98d7af, 0 0 19px #abe8c24d; }
+
+.app-shell :is(.week-summary, .recommendation-card, .recipe-card, .promotion-hero, .active-week,
+  .flyer-history, .promotion-list, .promotion-edit, .settings-card, .hero-card,
+  .library-empty, .detail-hero, .detail-section, .form-section, .collapsible-shell,
+  .meal-options, .final-week, .plan-category, .edit-meal, .scaled-weekly-recipe, .scaled-recipe-section,
+  .planned-days, .nutrition-overview, .smart-adjustment, .weekly-inventory-setup, .import-intro,
+  .preview-section, .review-notice, .sheet, .candidate-modal) {
+  color: var(--meal-ink);
+  background: var(--meal-paper);
+  border: 1px solid var(--meal-outline);
+  box-shadow: var(--meal-shadow);
+}
+.app-shell :is(.planned-days, .store-picker, .weekly-inventory-setup, .meal-macro-pills > span, .shopping-amount, .live-macro-bar) {
+  color: var(--meal-ink);
+  background: #dcefe1;
+  border: 1px solid #a4c7b0;
+}
+.app-shell :is(.planned-days, .weekly-inventory-setup) { box-shadow: 0 3px 8px #18362b17; }
+.app-shell :is(.selection-empty, .active-filters, .macro-filter, .import-error) {
+  color: var(--meal-ink);
+}
+.app-shell .add-row {
+  background: #dcefe1;
+  color: #16382a;
+  border-color: #5c886e;
+}
+.app-shell :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]), textarea, select):not(.sort-row select) {
+  color: var(--meal-ink);
+  background: var(--meal-field);
+  border: 1px solid #7fa68f;
+  box-shadow: 0 2px 5px #16392b1a;
+}
+.app-shell ::placeholder { color: #52665e; }
+.app-shell :where(button, input, select, textarea, a):focus-visible {
+  outline: 2px solid #248659;
+  outline-offset: 3px;
+}
+.app-shell :where(header, nav):focus-within :focus-visible { outline-color: #baf2c9; }
+
+.app-shell .primary:not(:disabled), .app-shell nav .add-button span,
+.app-shell .home-shortcut, .app-shell :is(.selection-button, .select-recommendation):not(:disabled), .app-shell .icon-action {
+  color: #102b21;
+  background: linear-gradient(145deg, #c0f1cd, var(--meal-mint));
+  border: 1px solid #8cc9a4;
+  box-shadow: 0 3px 0 #347258, 0 5px 13px #102d2624;
+}
+.app-shell .primary:hover:not(:disabled), .app-shell .home-shortcut:hover {
+  background: var(--meal-mint-hover);
+}
+.app-shell .secondary {
+  color: #ecfff0;
+  background: #20493e;
+  border: 1px solid #618c79;
+  box-shadow: 0 2px 5px #102d2633;
+}
+.app-shell .secondary:hover:not(:disabled) { background: #2e5e4d; }
+.app-shell .section-controls button {
+  background: #e0f2e5;
+  color: #16382a;
+  border-color: #87b19a;
+}
+.app-shell nav[aria-label="Huvudnavigation"] {
+  background: #193f34f5;
+  border-color: #76a38b;
+  box-shadow: 0 8px 26px #061b16aa;
+}
+.app-shell nav button, .app-shell nav .add-button small { color: #e0f5e7; }
+.app-shell nav button.active {
+  background: var(--meal-mint);
+  color: #102b21;
+  box-shadow: 0 2px 8px #0e2c2152;
+}
+.app-shell :is(.sort-row, .sort-row select) { color: #dbf5e5; }
+.app-shell .sort-row select { background: var(--meal-nav); }
+.app-shell :is(.recommendation-card, .selected-meals, .plan-category, .live-macro-bar) .help { color: #405b4e; }
+.app-shell .sheet-actions { background: var(--meal-paper); }
+
+.app-shell .flyer-loading {
+  background: radial-gradient(ellipse at 50% 49%, #236451, transparent 58%), var(--meal-bg);
+  color: #f5fff7;
+}
+.app-shell .flyer-loading p { color: #cfe7d9; }
+.chef-orbit::before {
+  content: "";
+  position: absolute;
+  inset: 3%;
+  border: 1px solid #d5f3df63;
+  border-radius: 50%;
+  box-shadow: 0 0 25px #a5e5bb24;
+  pointer-events: none;
+}

@@ -12,6 +12,7 @@ import './weekly-extra.css'
 import './macro-pills.css'
 import './recommendation-controls.css'
 import './surfaces.css'
+import './bokkort-theme.css'
 
 registerSW({ immediate: true })
 ReactDOM.createRoot(document.getElementById('root')!).render(<React.StrictMode><App /></React.StrictMode>)
