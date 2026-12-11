@@ -24,6 +24,22 @@ beforeEach(async()=>{
 afterEach(()=>vi.useRealTimers());
 
 describe("reklambladshantering",()=>{
+ it("visar laddningsvyn och ignorerar ett sent svar efter avbrott",async()=>{
+  let finish!: (value: ReturnType<typeof successfulAnalysis>)=>void;
+  flyerMocks.analyze.mockImplementationOnce(()=>new Promise(resolve=>{finish=resolve}));
+  const user=userEvent.setup(),view=render(<WeekPromotions/>);
+  const input=view.container.querySelector('input[type="file"]') as HTMLInputElement;
+  await user.upload(input,new File(["pdf"],"avbryt.pdf",{type:"application/pdf"}));
+  const dialog=await screen.findByRole("dialog",{name:"Reklamblad bearbetas"});
+  await waitFor(()=>expect(flyerMocks.analyze).toHaveBeenCalled());
+  const signal=flyerMocks.analyze.mock.calls[0][2] as AbortSignal;
+  await user.click(within(dialog).getByRole("button",{name:"Avbryt uppladdning"}));
+  expect(signal.aborted).toBe(true);
+  finish(successfulAnalysis());
+  expect(await screen.findByText(/Importen avbröts/)).toBeInTheDocument();
+  expect(screen.queryByRole("button",{name:"Spara veckans kampanjer"})).not.toBeInTheDocument();
+  expect(await listPromotionFlyers()).toHaveLength(0);
+ });
  it("återanvänder ett identiskt sparat blad för samma butik utan att anropa analysen",async()=>{
   await savePromotionWeek({flyer:{...flyer("cached","sparat.pdf","2026-08-26T10:00:00.000Z"),fingerprint:"new-fingerprint"},items:[{...emptyPromotion(),displayName:"Ris",normalizedName:"ris"}]});
   const user=userEvent.setup(),view=render(<WeekPromotions/>);

@@ -516,10 +516,9 @@ function FormSection({
   children: React.ReactNode;
 }) {
   return (
-    <section className="form-section">
-      <h2>{title}</h2>
+    <Expandable title={title} className="form-section">
       {children}
-    </section>
+    </Expandable>
   );
 }
 function Field({
@@ -573,3 +572,4 @@ function RowActions({
     </div>
   );
 }
+import { Expandable } from "./Expandable";

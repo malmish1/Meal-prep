@@ -30,7 +30,7 @@ html, body {
 .app-shell .image-viewer img { height: auto; object-fit: contain; }
 html:has(.app-shell [aria-modal="true"]) { overflow-y: hidden; }
 .app-shell :is(.preview-list, .detail-actions, .inventory-tabs) { flex-wrap: wrap; overflow: visible; }
-.app-shell .brand > span {
+.app-shell header .brand > span {
   flex: 0 0 40px;
   width: 40px;
   height: 40px;
@@ -103,3 +103,44 @@ html:has(.app-shell [aria-modal="true"]) { overflow-y: hidden; }
 .store-picker input { width: 20px; height: 20px; accent-color: #315c43; }
 .store-picker p { margin: 6px 0 0; font-size: .85rem; }
 .store-picker a { color: #28523a; }
+.app-shell header .brand > span {
+  width: 49px;
+  height: 49px;
+  flex-basis: 49px;
+  overflow: hidden;
+}
+.brand img { display: block; width: 100%; height: 100%; }
+.app-shell nav[aria-label="Huvudnavigation"] { grid-template-columns: repeat(6,minmax(0,1fr)); }
+.app-shell nav[aria-label="Huvudnavigation"] small { font-size: clamp(8px,2.7vw,11px); }
+.expandable-panel > .collapsible-toggle { width: 100%; text-align: left; }
+.expandable-panel { min-width: 0; }
+.expandable-panel .settings-card { margin-bottom: .65rem; }
+.expandable-panel > div[hidden] { display: none; }
+.expandable-panel.promotion-hero > div:not([hidden]) { display: grid; gap: .55rem; width: 100%; }
+.flyer-loading {
+  position: fixed; inset: 0; width: 100%; height: 100dvh;
+  max-width: none; max-height: none; margin: 0; border: 0;
+  overflow: auto; overscroll-behavior: contain;
+  background: radial-gradient(ellipse at 50% 20%,#e0efe0,#fbf7ee 74%);
+  color: #18362b;
+}
+.flyer-loading:not([open]) { display: none; }
+html:has(.flyer-loading[open]) { overflow-y: hidden; }
+.flyer-loading::backdrop { background: #19382d; }
+.flyer-loading-body {
+  width: min(100%, 28rem); min-height: 100%; margin: auto;
+  padding: max(1.5rem,env(safe-area-inset-top)) 1rem max(1.5rem,env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;
+}
+.chef-orbit { position: relative; display: grid; place-items: center; width: min(70vw,13rem); aspect-ratio: 1; }
+.chef-orbit img { width: 48%; border-radius: 25%; box-shadow: 0 12px 30px #18362b38; }
+.orbit-track { position: absolute; inset: 0; animation: chef-orbit-spin 14s linear infinite; }
+.orbit-track span { position: absolute; font: 1.65rem "Apple Color Emoji","Segoe UI Emoji",sans-serif; transform: translate(-50%,-50%); }
+.orbit-track span:nth-child(1) { left: 50%; top: 5%; }
+.orbit-track span:nth-child(2) { left: 89%; top: 27%; }
+.orbit-track span:nth-child(3) { left: 89%; top: 73%; }
+.orbit-track span:nth-child(4) { left: 50%; top: 95%; }
+.orbit-track span:nth-child(5) { left: 11%; top: 73%; }
+.orbit-track span:nth-child(6) { left: 11%; top: 27%; }
+@keyframes chef-orbit-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .orbit-track { animation: none; } }

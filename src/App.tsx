@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   CalendarDays,
   ChefHat,
+  Calculator,
   Heart,
   MoreHorizontal,
   Plus,
@@ -34,7 +35,8 @@ import { WeeklyGenerator } from "./components/WeeklyGenerator";
 import { RecipeSection } from "./components/RecipeSection";
 import { InventoryPage } from "./components/InventoryPage";
 import { PersonalizationPage } from "./components/PersonalizationPage";
-type Page = "week" | "recipes" | "favorites" | "home" | "profile" | "more";
+import { Expandable } from "./components/Expandable";
+type Page = "week" | "recipes" | "favorites" | "home" | "profile" | "more" | "tdee";
 type View =
   | { kind: "list" }
   | { kind: "detail"; recipe: Recipe }
@@ -46,6 +48,7 @@ const nav = [
   ["recipes", "Recept", ChefHat],
   ["add", "Lägg till", Plus],
   ["favorites", "Favoriter", Heart],
+  ["tdee", "TDEE", Calculator],
   ["more", "Mer", MoreHorizontal],
 ] as const;
 function MorePage({ onRestored,onProfile }: { onRestored: () => void;onProfile:()=>void }) {
@@ -83,8 +86,8 @@ function MorePage({ onRestored,onProfile }: { onRestored: () => void;onProfile:(
     <main className="page">
       <p className="eyebrow">Inställningar</p>
       <h1>Mer</h1>
-      <section className="settings-card"><Heading icon={<SlidersHorizontal/>} title="Kostprofil & standardmåltider" text="Fas, kalorimål, protein och dina standardval."/><button className="secondary" onClick={onProfile}>Öppna kostprofil</button></section>
-      <section className="settings-card">
+      <Expandable title="Kostprofil & standardmåltider" className="settings-card"><Heading icon={<SlidersHorizontal/>} title="Kostprofil & standardmåltider" text="Fas, kalorimål, protein och dina standardval."/><button className="secondary" onClick={onProfile}>Öppna kostprofil</button></Expandable>
+      <Expandable title="Min profil" className="settings-card">
         <Heading
           icon={<UserRound />}
           title="Min profil"
@@ -100,8 +103,8 @@ function MorePage({ onRestored,onProfile }: { onRestored: () => void;onProfile:(
         <button className="primary" onClick={save}>
           Spara
         </button>
-      </section>
-      <section className="settings-card">
+      </Expandable>
+      <Expandable title="Data & backup" className="settings-card">
         <Heading
           icon={<ShieldCheck />}
           title="Data & backup"
@@ -127,7 +130,7 @@ function MorePage({ onRestored,onProfile }: { onRestored: () => void;onProfile:(
             {status}
           </p>
         ) : null}
-      </section>
+      </Expandable>
     </main>
   );
 }
@@ -153,7 +156,7 @@ function Heading({
 export default function App() {
   const [page, setPage] = useState<Page>(() => {
       const p = location.hash.slice(1);
-      return ["week", "recipes", "favorites", "home", "profile", "more"].includes(p)
+      return ["week", "recipes", "favorites", "home", "profile", "more", "tdee"].includes(p)
         ? (p as Page)
         : "week";
     }),
@@ -242,8 +245,8 @@ export default function App() {
       />
     ) : page === "home" ? (
       <InventoryPage />
-    ) : page === "profile" ? (
-      <PersonalizationPage />
+    ) : page === "profile" || page === "tdee" ? (
+      <PersonalizationPage key={page} calculatorOnly={page === "tdee"} />
     ) : page === "more" ? (
       <MorePage onRestored={() => void refresh()} onProfile={()=>go("profile")} />
     ) : (
@@ -254,7 +257,7 @@ export default function App() {
       <header>
         <div className="brand">
           <span>
-            <ChefHat />
+            <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" />
           </span>
           <strong>Meal Prep</strong>
         </div>
