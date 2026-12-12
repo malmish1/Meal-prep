@@ -2,13 +2,13 @@ import { useEffect,useState } from "react";
 import type{InventoryItem,StandardMeal,DietProfile}from"../domain/personalization";
 import{localStores,type StoreId,type PromotionFlyer,type PromotionItem}from"../domain/promotion";
 import type{Recipe}from"../domain/recipe";
-import{EMPTY_MACRO_FILTERS,MEAL_CATEGORIES,emptyWeeklySelections,type FilterDiagnostics,type MacroFilters,type MacroKey,type MealCategory,type NutritionTargets,type WeeklyPlan,type WeeklyRecommendation,type WeeklySelection,type WeeklySelections}from"../domain/weeklyPlan";
+import{EMPTY_MACRO_FILTERS,MEAL_CATEGORIES,emptyWeeklySelections,recipeToRecommendation,standardRecommendation,type FilterDiagnostics,type MacroFilters,type MacroKey,type MealCategory,type NutritionTargets,type WeeklyPlan,type WeeklyRecommendation,type WeeklySelection,type WeeklySelections}from"../domain/weeklyPlan";
 import{getActiveDietProfile,getDefaultBreakfast,getDefaultSnack,getInventoryItems,getMacroFilters,saveMacroFilters}from"../storage/personalization";
 import{getPlanningOffers}from"../promotion/automaticOffers";
 import{listRecipes}from"../storage/recipes";
 import{getLatestWeeklyPlan,saveWeeklyPlan}from"../storage/weeklyPlans";
 import{addWeeklySelection,applyPortionSuggestions,buildRecommendationResult,buildShoppingList,calculateNutritionSummary,calculateSelectionDailyAverage,createWeeklyPlan,filterAndSortRecommendations,makeWeeklySelection,nutritionTargets,previewWeeklySelection,removeWeeklySelection,replaceWeeklySelection,scaleSelectionIngredient,selectionNutritionPerServing,suggestPortionAdjustments,updatePlannedDays,updateWeeklySelection,type PortionAdjustmentProposal,type PortionSuggestion,type RecommendationSort}from"../weekly/generator";
-import{normalizeIngredient,type CampaignMatch}from"../weekly/campaignMatcher";
+import{campaignMatches,campaignRelevance,normalizeIngredient,type CampaignMatch}from"../weekly/campaignMatcher";
 import{WeekPromotions}from"./WeekPromotions";
 import{WeeklyInventorySetup}from"./WeeklyInventorySetup";
 import{MealMacroPills}from"./MealMacroPills";
@@ -21,6 +21,22 @@ const labels:Record<MealCategory,string>={breakfast:"Frukost",lunch:"Lunch",dinn
 const round=(value:number)=>Math.round(value);
 const expandedCategories=():Record<MealCategory,boolean>=>({breakfast:false,lunch:false,dinner:false,snack:false});
 const hydrateSelectionRecipes=(selections:WeeklySelections,recommendations:Record<MealCategory,WeeklyRecommendation[]>):WeeklySelections=>Object.fromEntries(MEAL_CATEGORIES.map(category=>[category,selections[category].map(selection=>{const fresh=recommendations[category].find(recipe=>recipe.id===selection.recipe.id);return fresh?{...selection,recipe:fresh}:selection})]))as WeeklySelections;
+
+// Opening a saved week needs fresh data for the selected meals, not a ranked list of every recipe.
+function refreshSavedSelections(selections:WeeklySelections,inputs:Inputs):WeeklySelections{
+ const recipes=new Map(inputs.recipes.map(recipe=>[recipe.id,recipe]));
+ const context={...inputs,dailyCalories:inputs.profile.dailyCalories,proteinPriority:inputs.profile.proteinPriority};
+ const refreshed=emptyWeeklySelections();
+ for(const category of MEAL_CATEGORIES)refreshed[category]=selections[category].map(selection=>{
+  const saved=selection.recipe,source=recipes.get(saved.id),standard=category==="breakfast"?inputs.breakfast:category==="snack"?inputs.snack:null;
+  const fresh=standard?.id===saved.id&&(category==="breakfast"||category==="snack")?standardRecommendation(standard,category):source?recipeToRecommendation(source,category,context):null;
+  if(fresh)return{...selection,recipe:fresh};
+  // Keep the meal snapshot if the source recipe is unavailable or no longer passes the filters.
+  const matches=saved.sourceType==="standard"?[]:campaignMatches(saved,inputs.promotions);
+  return{...selection,recipe:{...saved,campaignMatches:matches,campaignRelevance:campaignRelevance(matches),reasons:saved.reasons?.filter(reason=>!reason.startsWith("💰"))??[]}};
+ });
+ return refreshed;
+}
 
 const storesKey = "meal-prep-selected-stores-v1";
 function readStores(): StoreId[] {
@@ -39,7 +55,8 @@ export function WeeklyGenerator(){
   try { localStorage.setItem(storesKey, JSON.stringify(next)); } catch { /* Keep selection for this session. */ }
  }
  const[inputs,setInputs]=useState<Inputs>(),[recommendations,setRecommendations]=useState<Record<MealCategory,WeeklyRecommendation[]>>(),[diagnostics,setDiagnostics]=useState<Record<MealCategory,FilterDiagnostics>>(),[selections,setSelections]=useState<WeeklySelections>(emptyWeeklySelections),[plannedDays,setPlannedDays]=useState(5),[busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[plan,setPlan]=useState<WeeklyPlan>(),[editTarget,setEditTarget]=useState<EditTarget>(),[editCandidates,setEditCandidates]=useState<WeeklyRecommendation[]>([]),[proposedRecipe,setProposedRecipe]=useState<WeeklyRecommendation>(),[portionProposal,setPortionProposal]=useState<PortionAdjustmentProposal>(),[copied,setCopied]=useState(false),[collapsed,setCollapsed]=useState<Record<MealCategory,boolean>>(expandedCategories);
- async function load(){const[profile,breakfast,snack,inventory,recipes,promo,latest,macroFilters]=await Promise.all([getActiveDietProfile(),getDefaultBreakfast(),getDefaultSnack(),getInventoryItems(),listRecipes(),getPlanningOffers(stores,{cachedOnly:true}),getLatestWeeklyPlan(),getMacroFilters()]),promotions=promo?.items.filter(x=>!x.ignored)??[],nextInputs={profile,breakfast,snack,inventory,recipes,promotions,flyer:promo?.flyer,macroFilters};setInputs(nextInputs);setPlannedDays(latest?.status==="finalized"?latest.plannedDays:profile.defaultPlanningDays??5);if(latest?.status==="finalized"){const result=buildRecommendationResult(nextInputs),selections=hydrateSelectionRecipes(latest.selections,result.recommendations),current={...latest,selections,recommendations:result.recommendations,activeFlyerId:promo.flyer?.id,calorieTargetSnapshot:profile.dailyCalories,nutritionTargetsSnapshot:nutritionTargets(profile),plannedMealsPerDaySnapshot:profile.plannedMealsPerDay??4,updatedAt:new Date().toISOString(),shoppingList:buildShoppingList(selections,inventory,promotions)};setPlan(current);await saveWeeklyPlan(current)}}
+ const[loadError,setLoadError]=useState(false);
+ async function load(){setLoadError(false);try{const[profile,breakfast,snack,inventory,recipes,promo,latest,macroFilters]=await Promise.all([getActiveDietProfile(),getDefaultBreakfast(),getDefaultSnack(),getInventoryItems(),listRecipes(),getPlanningOffers(stores,{cachedOnly:true}),getLatestWeeklyPlan(),getMacroFilters()]),promotions=promo.items.filter(x=>!x.ignored),nextInputs={profile,breakfast,snack,inventory,recipes,promotions,flyer:promo.flyer,macroFilters};setInputs(nextInputs);setPlannedDays(latest?.status==="finalized"?latest.plannedDays:profile.defaultPlanningDays??5);if(latest?.status==="finalized"){const selections=refreshSavedSelections(latest.selections,nextInputs);setPlan({...latest,selections,activeFlyerId:promo.flyer?.id,calorieTargetSnapshot:profile.dailyCalories,nutritionTargetsSnapshot:nutritionTargets(profile),plannedMealsPerDaySnapshot:profile.plannedMealsPerDay??4,shoppingList:buildShoppingList(selections,inventory,promotions)})}}catch{setLoadError(true)}}
  useEffect(()=>{void load()},[]);
  async function refreshPromotions(){if(!inputs)return;const promo=await getPlanningOffers(stores,{cachedOnly:true}),promotions=promo?.items.filter(x=>!x.ignored)??[],next={...inputs,promotions,flyer:promo?.flyer},result=buildRecommendationResult(next);setInputs(next);if(plan){const selections=hydrateSelectionRecipes(plan.selections,result.recommendations),value={...plan,selections,recommendations:result.recommendations,activeFlyerId:promo.flyer?.id,updatedAt:new Date().toISOString(),shoppingList:buildShoppingList(selections,inputs.inventory,promotions)};await persistPlan(value);if(editTarget)setEditCandidates(result.recommendations[editTarget.category]);setProposedRecipe(undefined)}else if(recommendations){setRecommendations(result.recommendations);setDiagnostics(result.diagnostics)}}
  async function refreshInventory(){const inventory=await getInventoryItems();setInputs(current=>current?{...current,inventory}:current)}
@@ -58,7 +75,7 @@ export function WeeklyGenerator(){
  async function changeDays(days:number){const value=Math.min(7,Math.max(1,Math.round(days)));setPlannedDays(value);if(inputs&&plan)await persistPlan(updatePlannedDays(plan,value,inputs.inventory,inputs.promotions))}
 
  async function copyList(text:string){try{await navigator.clipboard.writeText(text)}catch{const el=document.createElement("textarea");el.value=text;el.style.position="fixed";el.style.opacity="0";document.body.append(el);el.select();document.execCommand("copy");el.remove()}setCopied(true);setTimeout(()=>setCopied(false),2500)}
- if(!inputs)return<main className="page"><p>Laddar veckodata…</p></main>;
+ if(!inputs||loadError)return<main className="page weekly-page"><p className="eyebrow">Din matvecka</p><h1>Vecka</h1>{loadError?<section className="week-summary"><p role="alert">Veckodata kunde inte öppnas.</p><button className="secondary" onClick={()=>void load()}>Försök igen</button></section>:<p role="status">Laddar veckodata…</p>}</main>;
  const selectedCategoryCount=MEAL_CATEGORIES.filter(category=>selections[category].length>0).length,requiredCategories=inputs.profile.plannedMealsPerDay??4,ready=selectedCategoryCount>=requiredCategories,proposedSelections=plan&&editTarget&&proposedRecipe?previewWeeklySelection(plan.selections,editTarget.category,editTarget.selectionId,proposedRecipe,plan.plannedDays):plan?.selections,targets=nutritionTargets(inputs.profile);
  return<><main className="page weekly-page"><p className="eyebrow">Din matvecka</p><h1>Vecka</h1>
   {!recommendations&&!plan?<section className="week-summary"><h2>Skapa veckans mat</h2><Expandable title="Veckans inställningar"><dl><div><dt>Kostfas</dt><dd>{inputs.profile.phase==="cut"?"DEFF":inputs.profile.phase==="bulk"?"BULK":"UNDERHÅLL"}</dd></div><div><dt>Kalorimål</dt><dd>{inputs.profile.dailyCalories??"Ej angivet"} kcal/dag</dd></div><div><dt>Butiker</dt><dd>{stores.length} valda</dd></div><div><dt>Hemma</dt><dd>{inputs.inventory.length} ingredienser</dd></div></dl><PlannedDays value={plannedDays} onChange={changeDays}/><Expandable title="Hemmalager"><WeeklyInventorySetup items={inputs.inventory} onRefresh={refreshInventory}/></Expandable><MacroFilterForm value={inputs.macroFilters} onSave={updateFilters}/><Expandable title="Butiksval"><fieldset className="store-picker" disabled={busy}><legend>Var vill du handla i Lidköping?</legend>{localStores.map(store=><label key={store.id}><input type="checkbox" checked={stores.includes(store.id)} onChange={event=>changeStore(store.id,event.target.checked)}/>{store.name}</label>)}<p>{stores.length ? "Willys Framnäs laddas automatiskt om butiken är vald. För övriga butiker används sparade reklamblad." : "Inga butiker valda. Förslagen använder dina recept och det du har hemma."}</p></fieldset></Expandable></Expandable><button className="primary" disabled={busy} onClick={()=>void generate()}>{busy?"Väger ihop hemma och kampanjer…":"GENERERA FÖRSLAG"}</button></section>:null}

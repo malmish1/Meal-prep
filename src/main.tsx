@@ -14,5 +14,13 @@ import './recommendation-controls.css'
 import './surfaces.css'
 import './bokkort-theme.css'
 
-registerSW({ immediate: true })
 ReactDOM.createRoot(document.getElementById('root')!).render(<React.StrictMode><App /></React.StrictMode>)
+registerSW()
+
+// The app uses system fallbacks until optional web fonts are available.
+const fonts = document.createElement('link')
+fonts.rel = 'stylesheet'
+fonts.media = 'print'
+fonts.onload = () => { fonts.media = 'all' }
+fonts.href = 'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap'
+document.head.append(fonts)

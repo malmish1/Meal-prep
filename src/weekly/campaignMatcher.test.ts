@@ -50,3 +50,17 @@ describe("real flyer product names",()=>{
  });
  it("keeps false-positive guards with decorated names",()=>{expect(ingredientCampaignMatch("Kycklingfond","Garant Kycklingfilé Sverige 900 g")).toBe(false);expect(ingredientCampaignMatch("Tomatpuré","Ekologiska kvisttomater 500 g")).toBe(false);expect(ingredientCampaignMatch("Tomat puré","Ekologiska tomater 500 g")).toBe(false);expect(ingredientCampaignMatch("Lök pulver","Gul lök 1 kg")).toBe(false);expect(ingredientCampaignMatch("Kokosmjölk","Arla mjölk 1 l")).toBe(false)});
 });
+describe("filé och färs är olika produkter",()=>{
+ it.each(["GARANT svensk kycklingfärs 500 g","Kyckling färs 500g","Kyckling-köttfärs","Färs på kycklingfilé","Färs av kycklingbröstfilé","Mald kycklingfilé"])("matchar %s bara som färs",offer=>{
+  expect(ingredientCampaignMatch("Kycklingfilé, strimlad",offer)).toBe(false);
+  expect(ingredientCampaignMatch("Kyckling filé",offer)).toBe(false);
+  expect(ingredientCampaignMatch("Kyckling",offer)).toBe(false);
+  expect(ingredientCampaignMatch("Kycklingfärs",offer)).toBe(true);
+ });
+ it("låter inte ett felaktigt normaliserat namn skriva över kampanjens produktnamn",()=>{
+  const ground={...p("Kycklingfärs 500 g"),normalizedName:"kycklingfilé"};
+  const fillet=p("Garant fryst kyckling bröstfilé 900 g");
+  expect(campaignMatches(recipe(["Kyckling filé"]),[ground])).toEqual([]);
+  expect(campaignMatches(recipe(["Kyckling filé"]),[ground,fillet])[0]?.promotionId).toBe(fillet.id);
+ });
+});

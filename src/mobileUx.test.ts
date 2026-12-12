@@ -3,6 +3,13 @@ import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 
 describe("mobile planner UX regression", () => {
+  it("shows a themed launch screen before JavaScript and keeps web fonts off the critical stylesheet", () => {
+    const html = fs.readFileSync("index.html", "utf8");
+    const css = fs.readFileSync("src/styles.css", "utf8");
+    expect(html).toMatch(/id="root">.*role="status".*Öppnar appen…/);
+    expect(html).toContain("background: #102d26");
+    expect(css).not.toContain("fonts.googleapis.com");
+  });
   it("uses a fixed zoom scale, vertically scrollable dialogs and a bounded tab bar", () => {
     const html = fs.readFileSync("index.html", "utf8");
     const css = fs.readFileSync("src/surfaces.css", "utf8");

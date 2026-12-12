@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import {
   CalendarDays,
   ChefHat,
@@ -29,13 +29,13 @@ import type { Recipe, RecipeDraft } from "./domain/recipe";
 import { RecipeLibrary } from "./components/RecipeLibrary";
 import { RecipeDetail } from "./components/RecipeDetail";
 import { RecipeEditor } from "./components/RecipeEditor";
-import { ImageImport } from "./components/ImageImport";
 import { OriginalImages } from "./components/OriginalImages";
 import { WeeklyGenerator } from "./components/WeeklyGenerator";
 import { RecipeSection } from "./components/RecipeSection";
 import { InventoryPage } from "./components/InventoryPage";
 import { PersonalizationPage } from "./components/PersonalizationPage";
 import { Expandable } from "./components/Expandable";
+const ImageImport = lazy(() => import("./components/ImageImport").then(module => ({ default: module.ImageImport })));
 type Page = "week" | "recipes" | "favorites" | "home" | "profile" | "more" | "tdee";
 type View =
   | { kind: "list" }
@@ -53,10 +53,14 @@ const nav = [
 ] as const;
 function MorePage({ onRestored,onProfile }: { onRestored: () => void;onProfile:()=>void }) {
   const [name, setName] = useState(""),
-    [status, setStatus] = useState("");
+    [status, setStatus] = useState(""),
+    [profileReady, setProfileReady] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    void getSetting<string>("profileName").then((v) => setName(v ?? ""));
+    void getSetting<string>("profileName").then((v) => {
+      setName(v ?? "");
+      setProfileReady(true);
+    }).catch(() => setStatus("Profilen kunde inte läsas."));
   }, []);
   async function save() {
     await setSetting("profileName", name.trim());
@@ -97,10 +101,11 @@ function MorePage({ onRestored,onProfile }: { onRestored: () => void;onProfile:(
         <input
           id="name"
           value={name}
+          disabled={!profileReady}
           onChange={(e) => setName(e.target.value)}
           placeholder="Ditt namn"
         />
-        <button className="primary" onClick={save}>
+        <button className="primary" onClick={save} disabled={!profileReady}>
           Spara
         </button>
       </Expandable>
@@ -165,12 +170,13 @@ export default function App() {
     [sheet, setSheet] = useState(false),
     [toast, setToast] = useState("");
   const [showOriginals, setShowOriginals] = useState(false);
+  const needsRecipeLibrary = page === "recipes" || page === "favorites" || view.kind === "editor" || view.kind === "review";
   async function refresh() {
     setRecipes(await listRecipes());
   }
   useEffect(() => {
-    void refresh();
-  }, []);
+    if (needsRecipeLibrary) void refresh();
+  }, [needsRecipeLibrary]);
   function go(next: Page) {
     setPage(next);
     setView({ kind: "list" });
@@ -263,7 +269,7 @@ export default function App() {
         </div>
         <button className="home-shortcut" onClick={()=>go("home")}><House/> Hemma</button>
       </header>
-      {content}
+      <Suspense fallback={<main className="page"><p role="status">Öppnar receptimporten…</p></main>}>{content}</Suspense>
       {view.kind !== "editor" && view.kind !== "detail" ? (
         <nav aria-label="Huvudnavigation">
           {nav.map(([id, label, Icon]) =>

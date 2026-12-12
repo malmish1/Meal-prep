@@ -25,6 +25,19 @@ async function seedRecipe(){
 async function seedLunch(title:string,ingredients:string[]){await saveRecipe({...emptyRecipe(),title,sourceType:"manual",originalServings:4,servings:4,mealTypes:["Lunch"],primaryProtein:title,caloriesPerServing:600,proteinGramsPerServing:45,carbsGramsPerServing:60,fatGramsPerServing:20,ingredients:ingredients.map((name,index)=>({id:`${title}-${index}`,name,quantity:"1",unit:"st"})),instructions:[]})}
 
 describe("weekly campaign and planner UI",()=>{
+ it("matches the chicken mince offer only to the mince recipe in weekly suggestions",async()=>{
+  await seedLunch("Filérätt",["Kyckling filé"]);
+  await seedLunch("Färsrätt",["Kycklingfärs"]);
+  await savePromotionWeek({flyer:{id:"mince",store:"Willys",fileName:"fars.pdf",fingerprint:"mince",importedAt:new Date().toISOString(),analysisVersion:"flyer-v1",provider:"manual",status:"confirmed"},items:[{...emptyPromotion(),displayName:"Färs av kycklingfilé",normalizedName:"kycklingfilé",price:49.9,priceType:"perUnit"}]});
+  render(<WeeklyGenerator/>);
+  await userEvent.click(await screen.findByRole("button",{name:"GENERERA FÖRSLAG"}));
+  const lunch=(await screen.findByRole("button",{name:/Lunch.*0 recept valda/i})).closest("section")!;
+  const cards=[...lunch.querySelectorAll<HTMLElement>(".recommendation-card")];
+  expect(within(cards[0]).getByText("Färsrätt")).toBeInTheDocument();
+  expect(within(cards[0]).getByText(/1 kampanjvara/)).toBeInTheDocument();
+  expect(within(cards[1]).getByText("Filérätt")).toBeInTheDocument();
+  expect(within(cards[1]).getByText("Inga kampanjträffar")).toBeInTheDocument();
+ });
  it("shows one compact campaign row and no duplicate protein reason",async()=>{
   await seedRecipe();
   const promotion={...emptyPromotion(),displayName:"Kycklingfilé",normalizedName:"kycklingfile",price:89.9,priceType:"perKg"as const};

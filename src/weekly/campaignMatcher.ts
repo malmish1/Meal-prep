@@ -1,5 +1,5 @@
 import type { PromotionItem } from "../domain/promotion";
-import type { Recipe } from "../domain/recipe";
+import type { Ingredient } from "../domain/recipe";
 
 export type MatchKind="normalized"|"category";
 
@@ -9,10 +9,10 @@ const concept=(id:string,aliases:string[],family=id):IngredientConcept=>({id,fam
 
 export const INGREDIENT_TAXONOMY:IngredientConcept[]=[
  concept("CHICKEN_THIGH",["kycklinglarfile","kycklinglarfileer","kyckling larfile","larfile av kyckling","kycklinglar","kyckling lar","lar av kyckling"],"CHICKEN"),
- concept("CHICKEN_BREAST",["kycklingbrostfile","kycklingbrostfileer","kyckling brostfile","brostfile av kyckling","kycklingfile","kycklingfileer","kycklinginnerfile","kyckling brost","kycklingbrost"],"CHICKEN"),
+ concept("CHICKEN_BREAST",["kycklingbrostfile","kycklingbrostfileer","kyckling brostfile","brostfile av kyckling","kycklingfile","kycklingfileer","kyckling file","kyckling fileer","file av kyckling","kycklinginnerfile","kyckling innerfile","kyckling brost","kycklingbrost"],"CHICKEN"),
  concept("CHICKEN_DRUMSTICK",["kycklingklubba","kycklingklubbor","kycklingben","drumsticks"],"CHICKEN"),
  concept("CHICKEN_WING",["kycklingvinge","kycklingvingar","chicken wings"],"CHICKEN"),
- concept("GROUND_CHICKEN",["kycklingfars","fars av kyckling"],"CHICKEN"),
+ concept("GROUND_CHICKEN",["kycklingfars","kyckling fars","kycklingkottfars","fars av kyckling","kottfars av kyckling","mald kyckling","malen kyckling"],"CHICKEN"),
  concept("WHOLE_CHICKEN",["hel kyckling","grillkyckling"],"CHICKEN"),
  concept("CHICKEN",["kyckling"]),
  concept("PORK_TENDERLOIN",["flaskfile","flaskytterfile","flaskinnerfile","ytterfile av flask","innerfile av flask"],"PORK"),
@@ -89,8 +89,12 @@ export function normalizeIngredient(value:string){return value.toLocaleLowerCase
 type IndexedAlias={alias:string;compact:string;concept:IngredientConcept};
 const indexedAliases:IndexedAlias[]=INGREDIENT_TAXONOMY.flatMap(entry=>entry.aliases.map(alias=>{const normalized=normalizeIngredient(alias);return{alias:normalized,compact:normalized.replace(/\s/g,""),concept:entry}})).sort((a,b)=>b.compact.length-a.compact.length);
 const phraseIncluded=(text:string,phrase:string)=>` ${text} `.includes(` ${phrase} `);
-const aliasIncluded=(text:string,item:IndexedAlias)=>phraseIncluded(text,item.alias)||(item.alias.includes(" ")&&text.replace(/\s/g,"").includes(item.compact));
-const conceptFor=(value:string)=>indexedAliases.find(item=>aliasIncluded(value,item))?.concept;
+const aliasIncluded=(text:string,item:IndexedAlias)=>phraseIncluded(text,item.alias)||(item.alias.includes(" ")&&phraseIncluded(text,item.compact));
+const chickenMince=/\b(?:kyckling\s*(?:kott\s*)?fars|(?:kott\s*)?fars\s+(?:av\s+|pa\s+)?kyckling|(?:malen|mald)\s+kyckling)(?![a-z])/;
+const chickenFillet=/\b(kyckling)\s*(?:brost\s*|lar\s*|inner\s*)?file(?:er)?\b/g;
+const chickenMinceConcept=INGREDIENT_TAXONOMY.find(entry=>entry.id==="GROUND_CHICKEN")!;
+// "Färs av kycklingfilé" denotes a ground product, not a cut of chicken.
+const conceptFor=(value:string)=>chickenMince.test(value.replace(chickenFillet,"$1"))?chickenMinceConcept:indexedAliases.find(item=>aliasIncluded(value,item))?.concept;
 const genericWords=new Set(["mat","mix","file","produkt","vara"]);
 const processedForms=[["pure","pure"],["pulver","pulver"],["fond","fond"],["buljong","buljong"],["sas","sas"],["juice","juice"],["koncentrat","koncentrat"],["vinager","vinager"],["pastej","pastej"],["korv","korv"],["kebab","kebab"],["burgare","burgare"],["nuggets","nuggets"],["schnitzel","schnitzel"],["fardigmat","fardigmat"]] as const;
 const processedForm=(value:string)=>processedForms.find(([token])=>value.split(" ").some(word=>word===token||word.endsWith(token)))?.[1]??null;
@@ -103,6 +107,7 @@ export function matchIngredientConcept(recipeIngredient:string,promotionName:str
  const a=normalizeIngredient(recipeIngredient),b=normalizeIngredient(promotionName);if(!a||!b)return null;
  const formA=processedForm(a),formB=processedForm(b);if(formA!==formB&&(formA||formB))return null;
  const ca=conceptFor(a),cb=conceptFor(b);
+ if((ca?.id==="GROUND_CHICKEN")!==(cb?.id==="GROUND_CHICKEN"))return null;
  if(ca&&cb){
   if(ca.id===cb.id)return{kind:a===b?"normalized":"category",concept:ca.id};
   if(ca.family===cb.family&&(ca.id===ca.family||cb.id===cb.family))return{kind:"category",concept:ca.id===ca.family?cb.id:ca.id};
@@ -117,14 +122,16 @@ export function matchIngredientConcept(recipeIngredient:string,promotionName:str
 export function ingredientCampaignMatch(ingredient:string,promotion:string){return matchIngredientConcept(ingredient,promotion)!=null}
 export interface CampaignMatch{promotionId:string;promotionName:string;storeName?:string;memberOnly?:boolean;quantityRequirement?:number|null;ingredientName:string;ingredientIdentity:string;promotionPrice:number|null;promotionPriceType:string;kind:MatchKind;quality:"strong";relevance:number}
 const numericQuantity=(value:string)=>{const match=value.trim().replace(",",".").match(/^\d+(?:\.\d+)?/);return match?Number(match[0]):null};
-const ingredientRelevance=(recipe:Pick<Recipe,"ingredients">,index:number)=>{const ingredient=recipe.ingredients[index],amount=numericQuantity(ingredient.quantity),position=index<3?2:index<6?1.4:1,quantity=amount==null?1:amount>=500?1.5:amount>=100?1.25:amount>=2?1.1:1;return Math.round(position*quantity*100)/100};
+type MatchableRecipe={ingredients:readonly Pick<Ingredient,"name"|"quantity">[]};
+const ingredientRelevance=(recipe:MatchableRecipe,index:number)=>{const ingredient=recipe.ingredients[index],amount=numericQuantity(ingredient.quantity),position=index<3?2:index<6?1.4:1,quantity=amount==null?1:amount>=500?1.5:amount>=100?1.25:amount>=2?1.1:1;return Math.round(position*quantity*100)/100};
 const priceTypePriority:Record<string,number>={perKg:5,perUnit:4,multibuy:3,fixed:2,unknown:1};
 const preferOffer=(a:{promotion:PromotionItem;kind:MatchKind},b:{promotion:PromotionItem;kind:MatchKind})=>{const kind=(b.kind==="normalized"?1:0)-(a.kind==="normalized"?1:0);if(kind)return kind;const type=(priceTypePriority[b.promotion.priceType]??0)-(priceTypePriority[a.promotion.priceType]??0);if(type)return type;if(a.promotion.price==null)return b.promotion.price==null?0:1;if(b.promotion.price==null)return-1;return a.promotion.price-b.promotion.price};
-export function campaignMatches(recipe:Pick<Recipe,"ingredients">,promotions:PromotionItem[]):CampaignMatch[]{
+export function campaignMatches(recipe:MatchableRecipe,promotions:PromotionItem[]):CampaignMatch[]{
  const matchesByIngredient=new Map<string,CampaignMatch>(),active=promotions.filter(x=>!x.ignored);
  for(const[ingredientIndex,ingredient]of recipe.ingredients.entries()){
   const identity=recipeIngredientIdentity(ingredient.name);if(!identity||matchesByIngredient.has(identity))continue;
-  const candidates=active.flatMap(p=>{const match=matchIngredientConcept(ingredient.name,p.displayName)||matchIngredientConcept(ingredient.name,p.normalizedName);return match?[{promotion:p,kind:match.kind,concept:match.concept}]:[]});
+  // Match the actual offer label, not a normalized alias that may omit its cut or product form.
+  const candidates=active.flatMap(p=>{const match=matchIngredientConcept(ingredient.name,p.displayName);return match?[{promotion:p,kind:match.kind}]:[]});
   if(!candidates.length)continue;
   const primary=[...candidates].sort(preferOffer)[0];
   matchesByIngredient.set(identity,{promotionId:primary.promotion.id,promotionName:primary.promotion.displayName,storeName:primary.promotion.storeName,memberOnly:primary.promotion.memberOnly,quantityRequirement:primary.promotion.quantityRequirement,ingredientName:ingredient.name,ingredientIdentity:identity,promotionPrice:primary.promotion.price,promotionPriceType:primary.promotion.priceType,kind:primary.kind,quality:"strong",relevance:ingredientRelevance(recipe,ingredientIndex)});
